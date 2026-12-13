@@ -7,7 +7,8 @@ Společný standard Silver guildy pro projekt 4IT433. Podklady ze squadů jsme s
 | Dokument | Obsah |
 |---|---|
 | [Business otázky a zdroje dat](silver-i-business-otazky-a-zdroje.md) | Otázky Q01–Q17 s uvedením zdrojů u každé otázky. |
-| [Datový model Silver](silver-jednotny-model.pdf) | Jeden diagram s entitami, klíči, vazbami a kardinalitami. |
+| [Datový model Silver](silver-jednotny-model.pdf) | Jeden diagram s entitami, klíči, vazbami a kardinalitami (revize 05). |
+| [Datový model Silver – revize 06](silver-model-revize-06.md) | Změny modelu proti revizi 05: dopravci z GTFS, uzly PID, Trip Updates. Kde se liší od PDF, platí revize 06. |
 | [Slovník businessových pojmů](silver-i-slovnik.md) | Společné definice pojmů, stavů a metrik. |
 
 ## Pravidla návrhu a implementace
