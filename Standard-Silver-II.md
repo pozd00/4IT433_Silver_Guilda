@@ -49,6 +49,32 @@ Silver je společný relační model ve 3NF. Jeden řádek má jedno popsané zr
 | Reprodukovatelnost | Opakování stejné dávky nezmění počet klíčů, výsledek ani historii. Kontrolujeme počty podle zrna a u peněz součty před a po JOIN. V logu je vstup, výstup, deduplikované a odmítnuté řádky, varování a stav; u agregací popíšeme očekávaný rozdíl zrna. |
 | Dohledání a soukromí | Log a případná karanténa mají ID běhu, ID pravidla, počty a bezpečný odkaz pro oprávněnou roli. Bez surových osobních hodnot. |
 
+### 5.1 Datové typy
+
+U každého sloupce v implementovaném rozsahu uvedeme zdroj nebo odvození, cílový typ, povinnost a chování při chybě. PK a odpovídající FK mají stejný typ a normalizaci. Kódy a identifikátory s úvodními nulami nebo prefixy zůstávají text. U peněz stanovíme `DECIMAL(p,s)` podle zdroje, měnu a význam znaménka; chybějící částka není nula a vadný vstup nezaokrouhlujeme. Příznaky převádíme jen z doložených hodnot (např. `Y/N`); neznámý příznak není false. Obchodní datum zůstává datum; je-li čas veden zvlášť, spojíme ho s datem před převodem podle §2.
+
+### 5.2 Číselníky
+
+U kódů používaných pro význam, vazbu nebo výpočet evidujeme zdrojový kód, kanonický kód, definici a případný příznak pro metriku. Vycházíme z doloženého číselníku nebo schváleného mapování; četnost a název kódu samy nepotvrzují jeho význam. Mapování verzujeme, samostatné tabulky `silver_ref_*` přidáváme jen podle katalogu nebo jeho schváleného rozšíření. Nepřiřazený kód nesmí změnit metriku: zachováme stav „neznámý“ a varování, neodvozujeme úspěch ani zamítnutí. Prázdný kód rozlišujeme od vyplněného neznámého kódu. Např. stav „vyřízená reklamace“ není rozhodnutí „uznaná“.
+
+### 5.3 Deduplikace podle zrna
+
+1. V rámci zvolené dávky seskupíme podle PK z katalogu. U historie porovnáváme jen záznamy stejné verze, ne různé platné verze entity.
+2. **Stejný PK a shodný významový obsah:** ponecháme jeden řádek a ostatní započítáme jako deduplikované; ingestní metadata nejsou změna obsahu.
+3. **Stejný PK a odlišný obsah:** vítěze vybereme jen podle doloženého a zdokumentovaného zdrojového pravidla bez remízy. Jinak odmítneme celou konfliktní skupinu. Pořadí řádků, čas načtení ani plošný `DISTINCT` nejsou rozhodovací pravidlo.
+4. **Různé PK:** neslučujeme jen kvůli shodnému rodiči, času či částce. Dvě platby stejné částky mohou být dva různé pokusy. Opakování stejné dávky nesmí přidat řádky ani verze.
+
+### 5.4 Karanténa a varování
+
+| Nález | Co uděláme |
+|---|---|
+| Chybí nebo je neplatný PK, nevyřešený konflikt PK, vadný povinný typ nebo nedoložený povinný FK | `ERROR`: řádek do karantény. Kritické porušení kontraktu zastaví publikaci dotčené dávky. |
+| Nepovinný odkaz je prázdný | Platné NULL, ne chyba. |
+| Nepovinný odkaz je vyplněný, ale jeho rodič chybí; nepovinnou hodnotu nelze převést; kód nemá přiřazený význam | `WARN`: pokud řádek zůstane použitelný, ponecháme ho s NULL nebo příznakem nejistoty. |
+| Chybí povinný vstup nebo selže ochrana údajů | `FAILED`: nepublikujeme neúplný výstup a ponecháme poslední ověřenou verzi. |
+
+Karanténa je oddělená od analytického výstupu; může být společná nebo po tabulkách. Minimum: ID běhu a dávky, tabulka, ID pravidla, závažnost a počet dotčených řádků. Detail jen přes bezpečný odkaz pro oprávněnou roli. Neukládáme surový řádek, volný text, tajemství ani identifikátory osob včetně pseudonymů. Varování počítáme zvlášť. U transformace 1:1 doložíme `vstup = výstup + deduplikované + odmítnuté`; řádek s více chybami počítáme jednou. Ověření může být dotaz, řízený běh nebo automatizovaná kontrola; nepředepisujeme testovací framework.
+
 Každá položka katalogu má konkrétní kontrolu navíc. V PR uvádíme dotčené tabulky a otázky, změnu zrna nebo klíče, vstupní dávku, způsob ověření, dopad na osobní údaje a postup návratu při chybě. Návrh pravidla a výsledek testu značíme odděleně. Změnu schvaluje druhý člen týmu před sloučením.
 
 ## 6. Jak model odpovídá na Q01–Q17
